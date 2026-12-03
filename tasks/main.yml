@@ -1,0 +1,137 @@
+---
+- name: Inspect runner registration
+  ansible.builtin.stat:
+    path: /var/lib/gitea-act-runner/.runner
+    get_checksum: false
+    get_mime: false
+  register: gitea_act_runner_registration
+
+- name: Check existing registration file
+  ansible.builtin.assert:
+    that:
+      - gitea_act_runner_registration.stat.isreg
+      - gitea_act_runner_registration.stat.size > 0
+    fail_msg: The existing .runner must be a nonempty regular file. Restore a valid registration file before continuing.
+  when: gitea_act_runner_registration.stat.exists
+
+- name: Validate runner configuration
+  ansible.builtin.assert:
+    that:
+      - gitea_act_runner_name | trim | length > 0
+      - gitea_act_runner_labels is sequence
+      - gitea_act_runner_labels is not string
+      - gitea_act_runner_labels is not mapping
+      - gitea_act_runner_labels | length > 0
+      - >-
+        (gitea_act_runner_docker | bool) or
+        (gitea_act_runner_labels | select('match', '^[^:]+:docker(:|$)') | list | length == 0)
+
+- name: Validate first-time registration inputs
+  ansible.builtin.assert:
+    that:
+      - gitea_act_runner_instance_url is match('^https?://[^\\s/]+')
+      - gitea_act_runner_registration_token | trim | length > 0
+      - gitea_act_runner_registration_token.splitlines() | length == 1
+  when: not gitea_act_runner_registration.stat.exists
+  no_log: true
+
+- name: Create runner group
+  ansible.builtin.group:
+    name: gitea-act-runner
+    system: true
+  register: gitea_act_runner_group
+
+- name: Create runner account
+  ansible.builtin.user:
+    name: gitea-act-runner
+    group: gitea-act-runner
+    home: /var/lib/gitea-act-runner
+    create_home: false
+    shell: /usr/sbin/nologin
+    system: true
+    password_lock: true
+  when: not ansible_check_mode or gitea_act_runner_group is not changed
+
+- name: Create private runner state directory
+  ansible.builtin.file:
+    path: /var/lib/gitea-act-runner
+    state: directory
+    owner: gitea-act-runner
+    group: gitea-act-runner
+    mode: "0700"
+  when: not ansible_check_mode or gitea_act_runner_registration.stat.exists
+
+- name: Install runner binary
+  ansible.builtin.get_url:
+    url: "{{ gitea_act_runner_download_url }}"
+    checksum: "{{ gitea_act_runner_checksum }}"
+    dest: /usr/local/bin/gitea-act-runner
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart Gitea Actions runner
+
+- name: Install runner configuration
+  ansible.builtin.template:
+    src: config.yml.j2
+    dest: /etc/gitea-act-runner.yml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Gitea Actions runner
+
+- name: Register runner using the token on standard input
+  ansible.builtin.command:
+    argv:
+      - /bin/sh
+      - -c
+      - 'umask 077; exec "$@"'
+      - gitea-act-runner-register
+      - timeout
+      - "60"
+      - /usr/local/bin/gitea-act-runner
+      - register
+      - --config
+      - /etc/gitea-act-runner.yml
+      - --instance
+      - "{{ gitea_act_runner_instance_url }}"
+      - --name
+      - "{{ gitea_act_runner_name }}"
+    chdir: /var/lib/gitea-act-runner
+    creates: /var/lib/gitea-act-runner/.runner
+    stdin: "{{ gitea_act_runner_registration_token }}"
+    expand_argument_vars: false
+  become: true
+  become_user: gitea-act-runner
+  no_log: true
+  when:
+    - not ansible_check_mode
+    - not gitea_act_runner_registration.stat.exists
+
+- name: Restrict runner registration credentials
+  ansible.builtin.file:
+    path: /var/lib/gitea-act-runner/.runner
+    state: file
+    owner: gitea-act-runner
+    group: gitea-act-runner
+    mode: "0600"
+  when: not ansible_check_mode or gitea_act_runner_registration.stat.exists
+
+- name: Install runner systemd unit
+  ansible.builtin.template:
+    src: gitea-act-runner.service.j2
+    dest: /etc/systemd/system/gitea-act-runner.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Gitea Actions runner
+
+- name: Apply runner changes before checking service state
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start Gitea Actions runner
+  ansible.builtin.systemd_service:
+    name: gitea-act-runner.service
+    enabled: true
+    state: started
+  when: not ansible_check_mode

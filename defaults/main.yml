@@ -1,0 +1,13 @@
+---
+gitea_act_runner_version: "0.2.13"
+gitea_act_runner_arch: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts['architecture']] }}"
+gitea_act_runner_download_url: "https://dl.gitea.com/gitea-runner/{{ gitea_act_runner_version }}/act_runner-{{ gitea_act_runner_version }}-linux-{{ gitea_act_runner_arch }}"
+gitea_act_runner_checksum: "sha256:{{ gitea_act_runner_download_url }}.sha256"
+
+gitea_act_runner_instance_url: ""
+gitea_act_runner_registration_token: ""
+gitea_act_runner_name: "{{ inventory_hostname }}"
+gitea_act_runner_docker: false
+gitea_act_runner_docker_group: docker
+gitea_act_runner_docker_image: "docker.gitea.com/runner-images:ubuntu-latest"
+gitea_act_runner_labels: "{{ ['ubuntu-latest:docker://' ~ gitea_act_runner_docker_image] if gitea_act_runner_docker | bool else ['linux:host'] }}"

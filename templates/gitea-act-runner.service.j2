@@ -1,0 +1,20 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Gitea Actions runner
+Wants=network-online.target{% if gitea_act_runner_docker | bool %} docker.service{% endif +%}
+After=network-online.target{% if gitea_act_runner_docker | bool %} docker.service{% endif +%}
+
+[Service]
+User=gitea-act-runner
+Group=gitea-act-runner
+{% if gitea_act_runner_docker | bool %}
+SupplementaryGroups={{ gitea_act_runner_docker_group }}
+{% endif %}
+WorkingDirectory=/var/lib/gitea-act-runner
+ExecStart=/usr/local/bin/gitea-act-runner daemon --config /etc/gitea-act-runner.yml
+UMask=0077
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

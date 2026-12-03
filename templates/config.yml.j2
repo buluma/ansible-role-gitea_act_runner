@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+runner:
+  file: /var/lib/gitea-act-runner/.runner
+  labels: {{ gitea_act_runner_labels | to_json }}
+container:
+  docker_host: "-"
+  require_docker: {{ gitea_act_runner_docker | bool | lower }}
