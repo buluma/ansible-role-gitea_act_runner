@@ -1,0 +1,8 @@
+---
+#
+# Ansible managed
+#
+repository:
+  description: Install and manage a Gitea Actions runner on Linux with systemd.
+  homepage: https://buluma.github.io/
+  topics: gitea, actions, runner, ansible, molecule, playbook

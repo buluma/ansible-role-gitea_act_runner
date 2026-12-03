@@ -1,0 +1,9 @@
+---
+- name: Converge gitea act runner
+  hosts: all
+  become: true
+  vars:
+    gitea_act_runner_instance_url: "{{ lookup('ansible.builtin.env', 'GITEA_TEST_INSTANCE_URL') }}"
+    gitea_act_runner_registration_token: "{{ lookup('ansible.builtin.env', 'GITEA_TEST_REGISTRATION_TOKEN') }}"
+  roles:
+    - role: ansible-role-gitea_act_runner

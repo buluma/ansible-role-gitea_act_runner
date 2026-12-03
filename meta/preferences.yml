@@ -1,0 +1,4 @@
+---
+generate_readme: false
+# The scenario requires a disposable Gitea instance and registration token.
+generate_github_action_molecule: false
