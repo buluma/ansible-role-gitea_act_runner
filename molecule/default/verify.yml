@@ -1,0 +1,25 @@
+---
+- name: Verify Gitea Actions runner
+  hosts: all
+  become: true
+  tasks:
+    - name: Inspect runner registration permissions
+      ansible.builtin.stat:
+        path: /var/lib/gitea-act-runner/.runner
+        get_checksum: false
+        get_mime: false
+      register: runner_registration
+
+    - name: Read runner service state
+      ansible.builtin.systemd_service:
+        name: gitea-act-runner
+      register: runner_service
+
+    - name: Verify runner registration and service
+      ansible.builtin.assert:
+        that:
+          - runner_registration.stat.isreg
+          - runner_registration.stat.size > 0
+          - runner_registration.stat.mode == "0600"
+          - runner_service.status.ActiveState == "active"
+          - runner_service.status.UnitFileState == "enabled"
