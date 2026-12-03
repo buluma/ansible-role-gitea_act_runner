@@ -8,7 +8,7 @@ Install and manage a Gitea Actions runner on Linux with systemd.
 
 ## [Example Playbook](#example-playbook)
 
-This example is taken from [`molecule/default/converge.yml`](https://github.com/buluma/ansible-role-gitea_act_runner/blob/master/molecule/default/converge.yml). The Molecule workflow registers the runner against a disposable Gitea instance.
+This example is taken from [`molecule/default/converge.yml`](https://github.com/buluma/ansible-role-gitea_act_runner/blob/master/molecule/default/converge.yml). The Molecule workflow runs this scenario.
 
 ```yaml
 ---
@@ -20,6 +20,18 @@ This example is taken from [`molecule/default/converge.yml`](https://github.com/
     gitea_act_runner_registration_token: "{{ lookup('ansible.builtin.env', 'GITEA_TEST_REGISTRATION_TOKEN') }}"
   roles:
     - role: ansible-role-gitea_act_runner
+```
+
+The machine needs to be prepared. In CI this is done using [`molecule/default/prepare.yml`](https://github.com/buluma/ansible-role-gitea_act_runner/blob/master/molecule/default/prepare.yml):
+
+```yaml
+---
+- name: Prepare Molecule host
+  hosts: all
+  become: true
+  gather_facts: false
+  roles:
+    - role: buluma.bootstrap
 ```
 
 ## Usage
@@ -82,7 +94,10 @@ The Molecule workflow targets these [container images](https://hub.docker.com/u/
 
 |container|tags|
 |---------|----|
-|[Fedora](https://hub.docker.com/r/buluma/docker-molecule-images)|44|
+|[EL](https://hub.docker.com/r/buluma/docker-molecule-images)|10, 9|
+|[Debian](https://hub.docker.com/r/buluma/docker-molecule-images)|all|
+|[Fedora](https://hub.docker.com/r/buluma/docker-molecule-images)|44, 43|
+|[Ubuntu](https://hub.docker.com/r/buluma/docker-molecule-images)|all|
 
 The minimum version of Ansible required is 2.19.
 

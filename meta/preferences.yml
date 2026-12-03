@@ -1,7 +1,20 @@
 ---
 platforms:
+  - name: EL
+    versions:
+      - "10"
+      - "9"
+  - name: Debian
+    versions:
+      - all
   - name: Fedora
-    versions: ["44"]
+    versions:
+      # Fedora 45's Python 3.15 can break the AnsiballZ wrapper.
+      - "44"
+      - "43"
+  - name: Ubuntu
+    versions:
+      - all
 
 custom_message: !unsafe |-
   ## Usage
